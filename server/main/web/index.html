@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Climate Box — климат-контроль</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div id="login-screen" class="login-wrap hidden">
+  <form id="login-form" class="login card">
+    <div class="logo">CLIMATE BOX</div>
+    <p class="muted">Климат-контроль</p>
+    <label for="login-pass">Пароль администратора</label>
+    <input id="login-pass" type="password" autocomplete="current-password" required>
+    <button class="primary" type="submit">Войти</button>
+    <p id="login-error" class="error"></p>
+    <p class="hint">По умолчанию пароль совпадает с паролем Wi-Fi. Он показан на дисплее при включении.</p>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand"><span class="logo-small">CLIMATE BOX</span><span class="muted" id="device-name"></span></div>
+    <div class="chips">
+      <span class="chip" id="chip-ctrl">контроллер: —</span>
+      <span class="chip" id="chip-net">сеть: —</span>
+      <span class="chip" id="chip-cloud">облако: —</span>
+      <span class="chip" id="chip-fault">ошибки: —</span>
+    </div>
+    <div class="actions">
+      <button id="btn-power" class="power" aria-pressed="false">
+        <span class="power-dot"></span><span id="power-label">Выключено</span>
+      </button>
+      <button id="btn-settings" class="ghost">Настройки</button>
+      <button id="btn-logout" class="ghost">Выйти</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="metrics">
+      <article class="metric" data-metric="temp">
+        <div class="metric-head">
+          <span>Температура</span>
+          <label class="loop"><input type="checkbox" data-loop="1"> контур</label>
+        </div>
+        <div class="value"><span id="m-temp">—</span><span class="unit">°C</span></div>
+        <div class="target"><span>Цель</span><input id="t-temp" type="number" step="0.5" min="0" max="60"><span>°C</span></div>
+        <div class="bar"><i id="b-temp"></i></div>
+      </article>
+
+      <article class="metric" data-metric="rh">
+        <div class="metric-head">
+          <span>Влажность</span>
+          <label class="loop"><input type="checkbox" data-loop="2"> контур</label>
+        </div>
+        <div class="value"><span id="m-rh">—</span><span class="unit">%</span></div>
+        <div class="target"><span>Цель</span><input id="t-rh" type="number" step="1" min="0" max="100"><span>%</span></div>
+        <div class="bar"><i id="b-rh"></i></div>
+      </article>
+
+      <article class="metric" data-metric="co2">
+        <div class="metric-head">
+          <span>CO₂</span>
+          <label class="loop"><input type="checkbox" data-loop="4"> контур</label>
+        </div>
+        <div class="value"><span id="m-co2">—</span><span class="unit">ppm</span></div>
+        <div class="target"><span>Цель</span><input id="t-co2" type="number" step="50" min="400" max="5000"><span>ppm</span></div>
+        <div class="bar"><i id="b-co2"></i></div>
+      </article>
+
+      <article class="metric" data-metric="light">
+        <div class="metric-head">
+          <span>Освещённость</span>
+          <label class="loop"><input type="checkbox" data-loop="8"> контур</label>
+        </div>
+        <div class="value"><span id="m-light">—</span><span class="unit">лк</span></div>
+        <div class="target"><span>Цель</span><input id="t-light" type="number" step="25" min="0" max="20000"><span>лк</span></div>
+        <div class="bar"><i id="b-light"></i></div>
+      </article>
+
+      <article class="metric" data-metric="soil">
+        <div class="metric-head">
+          <span>Влажность почвы</span>
+          <label class="loop"><input type="checkbox" data-loop="16"> контур</label>
+        </div>
+        <div class="value"><span id="m-soil">—</span><span class="unit">%</span></div>
+        <div class="target"><span>Цель</span><input id="t-soil" type="number" step="1" min="0" max="100"><span>%</span></div>
+        <div class="bar"><i id="b-soil"></i></div>
+      </article>
+
+      <article class="metric" data-metric="water">
+        <div class="metric-head"><span>Бак</span><span class="muted small" id="m-water-note">вес</span></div>
+        <div class="value"><span id="m-water">—</span><span class="unit">кг</span></div>
+        <div class="target"><span>Уровень воды по весу</span></div>
+        <div class="bar"><i id="b-water"></i></div>
+      </article>
+    </section>
+
+    <section class="grid two">
+      <article class="card">
+        <div class="section-head">
+          <h2>Исполнители</h2>
+          <label class="check"><input id="manual" type="checkbox"> Ручной режим</label>
+        </div>
+        <div id="pwm" class="actuators"></div>
+        <div id="relays" class="relays"></div>
+        <p class="muted small">В ручном режиме ползунки управляют PCA9685 напрямую; защита по сухому баку и перегреву остаётся.</p>
+      </article>
+
+      <article class="card">
+        <h2>Сервис и калибровка</h2>
+        <div class="service-row">
+          <button type="button" class="ghost" data-cmd="tare">Тара весов</button>
+          <button type="button" class="ghost" data-cmd="clear_faults">Сброс ошибок</button>
+        </div>
+        <label>Калибровка веса
+          <span class="inline">
+            <input id="cal-grams" type="number" min="10" step="10" placeholder="граммы">
+            <button type="button" class="ghost" data-cmd="scale_ref">Запомнить</button>
+          </span>
+        </label>
+        <div class="service-row">
+          <button type="button" class="ghost" data-cmd="soil_dry">Почва: сухо</button>
+          <button type="button" class="ghost" data-cmd="soil_wet">Почва: мокро</button>
+        </div>
+        <label>Объём бака
+          <span class="inline">
+            <input id="cal-tank" type="number" min="100" step="100" placeholder="мл">
+            <button type="button" class="ghost" data-cmd="set_tank">Запомнить</button>
+          </span>
+        </label>
+      </article>
+    </section>
+
+    <section class="grid two">
+      <article class="card">
+        <h2>Тренд</h2>
+        <canvas id="graph" height="180"></canvas>
+        <div class="legend"><span class="dot-temp"></span>температура <span class="dot-rh"></span>влажность</div>
+      </article>
+
+      <article class="card status-card">
+        <h2>Состояние</h2>
+        <div class="stat"><span>Контроллер</span><b id="st-ctrl">—</b></div>
+        <div class="stat"><span>RSSI</span><b id="st-rssi">—</b></div>
+        <div class="stat"><span>Температура</span><b id="st-temp">—</b></div>
+        <div class="stat"><span>Влажность</span><b id="st-rh">—</b></div>
+        <div class="stat"><span>CO₂ / TVOC</span><b id="st-co2">—</b></div>
+        <div class="stat"><span>Свет</span><b id="st-light">—</b></div>
+        <div class="stat"><span>Почва (raw)</span><b id="st-soil">—</b></div>
+        <div class="stat"><span>Бак</span><b id="st-water">—</b></div>
+        <div class="stat"><span>Ревизия</span><b id="st-rev">—</b></div>
+        <div class="stat"><span>Ошибки</span><b id="st-faults">—</b></div>
+        <div class="stat"><span>Wi-Fi</span><b id="st-net">—</b></div>
+        <div class="stat"><span>Работает</span><b id="st-uptime">—</b></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="foot-id">—</span>
+    <span id="foot-fw"></span>
+  </footer>
+</div>
+
+<dialog id="settings-dialog">
+  <form id="settings-form" method="dialog" class="dialog-body">
+    <h2>Настройки</h2>
+
+    <fieldset>
+      <legend>Устройство</legend>
+      <label>Имя устройства
+        <input id="set-name" maxlength="32">
+      </label>
+      <div class="two">
+        <label>ID
+          <input id="set-id" disabled>
+        </label>
+        <label>Точка доступа
+          <input id="set-ap-ssid" disabled>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Wi-Fi (подключение к роутеру)</legend>
+      <label>Сеть
+        <input id="set-wifi-ssid" list="wifi-list" maxlength="32" placeholder="SSID">
+        <datalist id="wifi-list"></datalist>
+      </label>
+      <label>Пароль
+        <input id="set-wifi-pass" type="password" maxlength="64" placeholder="оставьте пустым, чтобы не менять">
+      </label>
+      <div class="row">
+        <button type="button" id="btn-scan" class="ghost">Найти сети</button>
+        <label class="check"><input id="set-wifi-forget" type="checkbox"> Забыть сеть</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Точка доступа</legend>
+      <label>Пароль Wi-Fi (минимум 8 символов)
+        <input id="set-ap-pass" type="password" maxlength="32" placeholder="оставьте пустым, чтобы не менять">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Облако (MQTT)</legend>
+      <label>URI брокера
+        <input id="set-mqtt-uri" maxlength="127" placeholder="mqtts://broker.example.com:8883">
+      </label>
+      <div class="two">
+        <label>Пользователь
+          <input id="set-mqtt-user" maxlength="32" autocomplete="off">
+        </label>
+        <label>Топик-префикс
+          <input id="set-mqtt-prefix" maxlength="32">
+        </label>
+      </div>
+      <label>Пароль
+        <input id="set-mqtt-pass" type="password" maxlength="64" placeholder="оставьте пустым, чтобы не менять">
+      </label>
+      <label class="check"><input id="set-cloud" type="checkbox"> Включить облачный релей</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Пароль администратора</legend>
+      <div class="two">
+        <label>Текущий
+          <input id="set-old-pass" type="password" autocomplete="current-password">
+        </label>
+        <label>Новый
+          <input id="set-new-pass" type="password" autocomplete="new-password" minlength="4">
+        </label>
+      </div>
+      <button type="button" id="btn-change-pass" class="ghost">Сменить пароль</button>
+    </fieldset>
+
+    <div class="dialog-actions">
+      <button type="button" id="btn-reboot" class="danger">Перезагрузить</button>
+      <span class="spacer"></span>
+      <button type="button" id="btn-settings-cancel" class="ghost">Отмена</button>
+      <button type="submit" class="primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

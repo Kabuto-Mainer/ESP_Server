@@ -1,0 +1,52 @@
+name: fabric
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "8883:8883" # MQTT over TLS for the ESP32
+    volumes:
+      - ./mosquitto:/mosquitto/config:ro
+      - ./certs:/mosquitto/certs:ro
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+    networks: [fabric]
+
+  api:
+    build: ../api
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    environment:
+      FABRIC_DB: /data/fabric.db
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: fabric-api
+      MQTT_PASS: ${API_MQTT_PASS:?set API_MQTT_PASS in deploy/.env}
+      FABRIC_PREFIX: fabric
+      COOKIE_SECURE: "1"
+    volumes:
+      - api-data:/data
+    networks: [fabric]
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on: [mosquitto]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../cloud:/usr/share/nginx/html:ro
+      - ./nginx:/etc/nginx/conf.d:ro
+      - ./certs:/etc/nginx/certs:ro
+      - ./certbot-www:/var/www/certbot
+    networks: [fabric]
+
+volumes:
+  api-data:
+  mosquitto-data:
+  mosquitto-log:
+
+networks:
+  fabric:

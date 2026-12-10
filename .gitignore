@@ -1,0 +1,32 @@
+# ESP-IDF build output
+build/
+.cache/
+sdkconfig
+sdkconfig.old
+sdkconfig.bak.*
+managed_components/
+dependencies.lock
+
+# Host tests
+tests/host/test_common
+tests/host/test_control
+tests/host/test_state
+tests/host/preview/preview_ui
+
+# Editors / OS
+.DS_Store
+*.swp
+
+# Deployment secrets / generated data
+deploy/certs/*
+!deploy/certs/.gitkeep
+deploy/letsencrypt/
+deploy/credentials.txt
+deploy/.env
+deploy/mosquitto/passwd
+deploy/certbot-www/*
+!deploy/certbot-www/.gitkeep
+
+# API build/runtime files
+api/__pycache__/
+api/*.db

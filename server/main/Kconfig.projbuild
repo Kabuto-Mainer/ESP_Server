@@ -1,0 +1,165 @@
+menu "Fabric climate server"
+
+menu "Identity"
+
+config SERVER_AP_PREFIX
+    string "Access point SSID prefix"
+    default "Climate"
+    help
+        The AP SSID is <prefix>-XXXX where XXXX are the last two bytes of
+        the MAC address.
+
+config SERVER_DEVICE_NAME
+    string "Device name"
+    default "Climate Box"
+
+config SERVER_DEVICE_NO
+    string "Device number (cloud registration key)"
+    default "1"
+    help
+        Published as state.no. The cloud site binds an account to this
+        number, so every board must use a different value.
+
+config SERVER_SNTP_SERVER
+    string "NTP server (used before TLS)"
+    default "pool.ntp.org"
+
+config SERVER_HOSTNAME
+    string "DHCP hostname"
+    default "climate"
+
+endmenu
+
+menu "Display (ILI9488, 480x320)"
+
+config DISP_CS_GPIO
+    int "CS GPIO"
+    default 5
+
+config DISP_DC_GPIO
+    int "D/C GPIO"
+    default 16
+
+config DISP_RST_GPIO
+    int "RESET GPIO"
+    default 17
+
+config DISP_MOSI_GPIO
+    int "SDI (MOSI) GPIO"
+    default 23
+
+config DISP_SCLK_GPIO
+    int "SCK GPIO"
+    default 18
+
+config DISP_MISO_GPIO
+    int "SDO (MISO) GPIO"
+    default 19
+
+config DISP_BL_GPIO
+    int "Backlight (LED) GPIO"
+    default 27
+
+config DISP_SPI_MHZ
+    int "SPI clock, MHz"
+    default 20
+    range 8 60
+    help
+        ILI9488 only receives data, so the MISO line is unused. IDF 6.x
+        limits full-duplex SPI to ~26 MHz because of MISO timing; the
+        driver therefore treats the bus as write-only (SPI_DEVICE_NO_DUMMY)
+        and falls back to 20 MHz if the requested clock is rejected.
+
+config DISP_MADCTL
+    hex "MADCTL value"
+    default 0x28
+
+config DISP_INVERT
+    bool "Invert colors (INVON)"
+    default y
+
+config DISP_BL_INVERT
+    bool "Backlight is active-low"
+    default n
+
+config DISP_BL_PERCENT
+    int "Backlight brightness, percent"
+    default 80
+    range 0 100
+
+endmenu
+
+menu "Encoder (EC11)"
+
+config ENC_A_GPIO
+    int "Encoder S1 (CLK/A) GPIO"
+    default 32
+
+config ENC_B_GPIO
+    int "Encoder S2 (DT/B) GPIO"
+    default 33
+
+config ENC_KEY_GPIO
+    int "Encoder Key (SW) GPIO"
+    default 25
+
+endmenu
+
+menu "Default climate state"
+
+config SERVER_DEFAULT_TEMP_C_X100
+    int "Temperature setpoint, 0.01 C"
+    default 2400
+    range 0 6000
+
+config SERVER_DEFAULT_RH_X100
+    int "Humidity setpoint, 0.01 %"
+    default 6000
+    range 0 10000
+
+config SERVER_DEFAULT_CO2_PPM
+    int "CO2 setpoint, ppm"
+    default 800
+    range 400 5000
+
+config SERVER_DEFAULT_LUX
+    int "Illuminance setpoint, lux"
+    default 300
+    range 0 20000
+
+config SERVER_DEFAULT_SOIL_PCT
+    int "Soil moisture setpoint, percent"
+    default 50
+    range 0 100
+
+endmenu
+
+menu "Cloud relay (MQTT) - reserved for a later phase"
+
+config SERVER_MQTT_URI
+    string "MQTT broker URI"
+    default ""
+
+config SERVER_MQTT_USER
+    string "MQTT username"
+    default ""
+
+config SERVER_MQTT_PASSWORD
+    string "MQTT password"
+    default ""
+
+config SERVER_MQTT_PREFIX
+    string "MQTT topic prefix"
+    default "fabric"
+
+config SERVER_CLOUD_ENABLED
+    bool "Enable the cloud link by default"
+    default n
+    help
+        The local climate UI is the first supported mode. The MQTT code
+        is kept in the tree but is not built until the cloud protocol is
+        migrated to the climate state model.
+
+endmenu
+
+endmenu

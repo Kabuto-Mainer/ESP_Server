@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Climate Box — облако</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="connect-screen" class="login-wrap">
+  <form id="auth-form" class="card login">
+    <div class="logo">CLIMATE BOX</div>
+    <p class="muted">Облачное управление климатом</p>
+
+    <label>Ник
+      <input id="a-nick" placeholder="например, kabuto" autocomplete="username" required>
+    </label>
+    <label>Пароль
+      <input id="a-pass" type="password" autocomplete="current-password" required>
+    </label>
+    <label>Номер ESP
+      <input id="a-esp" placeholder="как задан в прошивке" autocomplete="off">
+    </label>
+    <label class="check"><input id="a-remember" type="checkbox" checked> Запомнить на этом устройстве</label>
+
+    <div class="auth-actions">
+      <button class="primary" type="submit">Войти</button>
+      <button id="btn-register" class="ghost" type="button">Зарегистрироваться</button>
+    </div>
+    <p id="a-error" class="error"></p>
+    <p class="hint">Номер ESP нужен только при регистрации: он задаётся в прошивке. Пароль хранится на сервере в виде хеша.</p>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand"><span class="logo-small">CLIMATE BOX</span><span class="muted" id="device-name"></span></div>
+    <div class="chips">
+      <span class="chip" id="chip-mqtt">сервер: —</span>
+      <span class="chip" id="chip-device">устройство: —</span>
+      <span class="chip" id="chip-ctrl">контроллер: —</span>
+      <span class="chip" id="chip-data">данные: —</span>
+    </div>
+    <div class="actions">
+      <button id="btn-power" class="power" aria-pressed="false">
+        <span class="power-dot"></span><span id="power-label">Выключено</span>
+      </button>
+      <button id="btn-reconnect" class="ghost">Выйти</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="metrics">
+      <article class="metric" data-metric="temp">
+        <div class="metric-head">
+          <span>Температура</span>
+          <label class="loop"><input type="checkbox" data-loop="1"> контур</label>
+        </div>
+        <div class="value"><span id="m-temp">—</span><span class="unit">°C</span></div>
+        <div class="target"><span>Цель</span><input id="t-temp" type="number" step="0.5" min="0" max="60"><span>°C</span></div>
+        <div class="bar"><i id="b-temp"></i></div>
+      </article>
+
+      <article class="metric" data-metric="rh">
+        <div class="metric-head">
+          <span>Влажность</span>
+          <label class="loop"><input type="checkbox" data-loop="2"> контур</label>
+        </div>
+        <div class="value"><span id="m-rh">—</span><span class="unit">%</span></div>
+        <div class="target"><span>Цель</span><input id="t-rh" type="number" step="1" min="0" max="100"><span>%</span></div>
+        <div class="bar"><i id="b-rh"></i></div>
+      </article>
+
+      <article class="metric" data-metric="co2">
+        <div class="metric-head">
+          <span>CO₂</span>
+          <label class="loop"><input type="checkbox" data-loop="4"> контур</label>
+        </div>
+        <div class="value"><span id="m-co2">—</span><span class="unit">ppm</span></div>
+        <div class="target"><span>Цель</span><input id="t-co2" type="number" step="50" min="400" max="5000"><span>ppm</span></div>
+        <div class="bar"><i id="b-co2"></i></div>
+      </article>
+
+      <article class="metric" data-metric="light">
+        <div class="metric-head">
+          <span>Освещённость</span>
+          <label class="loop"><input type="checkbox" data-loop="8"> контур</label>
+        </div>
+        <div class="value"><span id="m-light">—</span><span class="unit">лк</span></div>
+        <div class="target"><span>Цель</span><input id="t-light" type="number" step="25" min="0" max="20000"><span>лк</span></div>
+        <div class="bar"><i id="b-light"></i></div>
+      </article>
+
+      <article class="metric" data-metric="soil">
+        <div class="metric-head">
+          <span>Влажность почвы</span>
+          <label class="loop"><input type="checkbox" data-loop="16"> контур</label>
+        </div>
+        <div class="value"><span id="m-soil">—</span><span class="unit">%</span></div>
+        <div class="target"><span>Цель</span><input id="t-soil" type="number" step="1" min="0" max="100"><span>%</span></div>
+        <div class="bar"><i id="b-soil"></i></div>
+      </article>
+
+      <article class="metric" data-metric="water">
+        <div class="metric-head"><span>Бак</span><span class="muted small">вес</span></div>
+        <div class="value"><span id="m-water">—</span><span class="unit">кг</span></div>
+        <div class="target"><span>Уровень воды по весу</span></div>
+        <div class="bar"><i id="b-water"></i></div>
+      </article>
+    </section>
+
+    <section class="grid two">
+      <article class="card">
+        <div class="section-head">
+          <h2>Исполнители</h2>
+          <label class="check"><input id="manual" type="checkbox"> Ручной режим</label>
+        </div>
+        <div id="pwm" class="actuators"></div>
+        <div id="relays" class="relays"></div>
+        <p class="muted small">В ручном режиме ползунки управляют PCA9685 напрямую; защита по сухому баку и перегреву остаётся.</p>
+      </article>
+
+      <article class="card">
+        <h2>Тренд</h2>
+        <canvas id="graph" height="200"></canvas>
+        <div class="legend"><span class="dot-temp"></span>температура <span class="dot-rh"></span>влажность</div>
+      </article>
+    </section>
+
+    <section class="card status-card">
+      <h2>Состояние</h2>
+      <div class="stat"><span>Контроллер</span><b id="st-ctrl">—</b></div>
+      <div class="stat"><span>RSSI</span><b id="st-rssi">—</b></div>
+      <div class="stat"><span>Температура</span><b id="st-temp">—</b></div>
+      <div class="stat"><span>Влажность</span><b id="st-rh">—</b></div>
+      <div class="stat"><span>CO₂ / TVOC</span><b id="st-co2">—</b></div>
+      <div class="stat"><span>Свет</span><b id="st-light">—</b></div>
+      <div class="stat"><span>Почва (raw)</span><b id="st-soil">—</b></div>
+      <div class="stat"><span>Бак</span><b id="st-water">—</b></div>
+      <div class="stat"><span>Ревизия</span><b id="st-rev">—</b></div>
+      <div class="stat"><span>Ошибки</span><b id="st-faults">—</b></div>
+      <div class="stat"><span>Сеть устройства</span><b id="st-net">—</b></div>
+      <div class="stat"><span>Обновлено</span><b id="st-age">—</b></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="foot-id">—</span>
+    <span id="foot-fw"></span>
+  </footer>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Target and other build options shared by both firmwares.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="4MB"
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+
+# Logging: keep INFO in both firmwares, raise to DEBUG when needed.
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# FreeRTOS: 100 Hz is enough for a 50 Hz control loop and keeps the tick
+# interrupt cheap.
+CONFIG_FREERTOS_HZ=100

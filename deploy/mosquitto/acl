@@ -1,0 +1,24 @@
+# ACL for the Fabric cloud relay.
+#
+# fabric-server is used by the ESP32. The %c substitution is the MQTT
+# client id, which cloud_mqtt.c sets to the device id (fabric-xxxxxx),
+# so every board may only write its own topics. No ACL edit is needed
+# when a new ESP is flashed.
+#
+# fabric-api is used by the backend container. It reads every device's
+# state/status and publishes commands; the backend checks that the
+# logged-in account owns the requested device number.
+
+# --- ESP32 server account -------------------------------------------------
+user fabric-server
+pattern write fabric/%c/state
+pattern write fabric/%c/status
+pattern read  fabric/%c/set
+pattern read  fabric/%c/get
+
+# --- backend account ------------------------------------------------------
+user fabric-api
+topic read  fabric/+/state
+topic read  fabric/+/status
+topic write fabric/+/set
+topic write fabric/+/get

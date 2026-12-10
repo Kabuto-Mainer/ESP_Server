@@ -1,0 +1,214 @@
+menu "Fabric climate controller"
+
+menu "I2C bus"
+
+config CTRL_I2C_SDA_GPIO
+    int "I2C SDA GPIO"
+    default 21
+
+config CTRL_I2C_SCL_GPIO
+    int "I2C SCL GPIO"
+    default 22
+
+config CTRL_I2C_FREQ_HZ
+    int "I2C clock, Hz"
+    default 100000
+    range 50000 400000
+    help
+        PCF8574 is specified for 100 kHz, so keep the bus at 100 kHz
+        unless every expander on the board is known to be faster.
+
+endmenu
+
+menu "PCA9685 PWM expander"
+
+config CTRL_PCA9685_ADDR
+    hex "PCA9685 I2C address"
+    default 0x40
+
+config CTRL_PCA9685_OE_GPIO
+    int "PCA9685 OE GPIO (active low)"
+    default 27
+    help
+        The output enable pin is driven high during boot so all PWM
+        channels stay off until the driver is ready. -1 disables it.
+
+config CTRL_PWM_FREQ_HZ
+    int "PCA9685 PWM frequency, Hz"
+    default 100
+    range 24 1526
+    help
+        One prescaler is shared by all seven channels. 100 Hz is a good
+        compromise for heater, Peltier, LED and fan MOSFETs.
+
+endmenu
+
+menu "PCF8574 relay expander"
+
+config CTRL_PCF8574_ADDR
+    hex "PCF8574 I2C address"
+    default 0x20
+
+config CTRL_RELAY_ACTIVE_LOW
+    bool "Relay module is active-low"
+    default y
+    help
+        RobotDyn and most opto-isolated relay boards turn the relay on
+        when the input is pulled low.
+
+endmenu
+
+menu "Sensors"
+
+config CTRL_SHT4X_ADDR
+    hex "SHT4x / SHT3x I2C address"
+    default 0x44
+
+config CTRL_BH1750_ADDR
+    hex "BH1750 I2C address"
+    default 0x23
+
+config CTRL_CCS811_ADDR
+    hex "CCS811 I2C address"
+    default 0x5A
+
+config CTRL_SOIL_GPIO
+    int "Soil moisture analog GPIO (ADC1 only)"
+    default 34
+    range 32 39
+    help
+        Capacitive soil sensor output. GPIO34 is input-only and works
+        while Wi-Fi is active (ADC1).
+
+config CTRL_SOIL_SAMPLES
+    int "Soil ADC oversampling per measurement"
+    default 8
+    range 1 32
+
+config CTRL_SOIL_DRY_RAW
+    int "Soil raw value in dry air"
+    default 2600
+    range 0 4095
+
+config CTRL_SOIL_WET_RAW
+    int "Soil raw value in water"
+    default 1100
+    range 0 4095
+
+endmenu
+
+menu "HX711 scale"
+
+config CTRL_HX711_ENABLED
+    bool "Enable HX711 tank scale"
+    default y
+
+config CTRL_HX711_DT_GPIO
+    int "HX711 DOUT GPIO"
+    default 25
+
+config CTRL_HX711_SCK_GPIO
+    int "HX711 SCK GPIO"
+    default 26
+
+config CTRL_SCALE_OFFSET
+    int "Scale zero offset, raw counts"
+    default 0
+
+config CTRL_SCALE_COUNTS_PER_G_MILLI
+    int "Scale sensitivity, counts per gram * 1000"
+    default 1000
+    help
+        Calibrate from the web UI: tare with an empty tank, then put a
+        known weight on the platform and enter its mass. 1000 means
+        1 count per gram (uncalibrated).
+
+config CTRL_TANK_CAPACITY_ML
+    int "Tank capacity, millilitres"
+    default 5000
+    range 100 100000
+
+config CTRL_TANK_LOW_ML
+    int "Low-water threshold, millilitres"
+    default 500
+    range 0 100000
+
+endmenu
+
+menu "Control loop"
+
+config CTRL_TEMP_DEADBAND_X100
+    int "Temperature deadband, 0.01 C"
+    default 30
+    range 5 300
+
+config CTRL_TEMP_KP_MILLI
+    int "Temperature proportional gain, permille per 0.01 C"
+    default 1000
+    help
+        Heater/cooler PWM permille per 0.01 C of error. 1000 means the
+        output saturates at a 10 C error.
+
+config CTRL_RH_DEADBAND_X100
+    int "Humidity deadband, 0.01 %"
+    default 300
+    range 50 1000
+
+config CTRL_CO2_DEADBAND_PPM
+    int "CO2 deadband, ppm"
+    default 100
+    range 20 1000
+
+config CTRL_LIGHT_STEP
+    int "Light PWM correction step, permille"
+    default 20
+    range 1 200
+
+config CTRL_LIGHT_PERIOD_MS
+    int "Light loop period, ms"
+    default 500
+    range 200 5000
+
+config CTRL_PUMP_MAX_MS
+    int "Maximum continuous pump run, ms"
+    default 30000
+    range 1000 300000
+
+config CTRL_PUMP_SOAK_MS
+    int "Pump soak time after watering, ms"
+    default 600000
+    range 0 3600000
+
+config CTRL_OVERTEMP_X100
+    int "Over-temperature cutoff, 0.01 C"
+    default 4000
+    range 3000 6000
+
+config CTRL_PELTIER_REST_MS
+    int "Peltier direction-change rest, ms"
+    default 60000
+    range 0 600000
+
+endmenu
+
+menu "Link"
+
+config CTRL_WIFI_SSID
+    string "Optional Wi-Fi SSID (same AP as the server)"
+    default ""
+    help
+        Leave empty to let the controller scan Wi-Fi channels for the
+        server's ESP-NOW HELLO beacons. If set, the controller joins the
+        same AP as the server, so both are always on the same channel.
+
+config CTRL_WIFI_PASSWORD
+    string "Optional Wi-Fi password"
+    default ""
+
+config CTRL_DEVICE_NAME
+    string "Controller name"
+    default "Climate CTRL"
+
+endmenu
+
+endmenu
